@@ -535,9 +535,22 @@
   .subdiv-row .s-share{grid-column:1 / -1;}
   .subdiv-wrap{margin-left:6px;padding-left:10px;}
 }
+#gate{position:fixed;inset:0;background:var(--paper);z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate form{background:var(--white);border:1px solid var(--ink);padding:28px;display:flex;flex-direction:column;gap:14px;min-width:280px}
+#gate h2{font-family:'Fraunces',serif;margin:0}
+#gate input{min-width:0}
+#gate-msg{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--rust);min-height:16px}
 </style>
 </head>
 <body>
+  <div id="gate">
+    <form id="gate-form">
+      <h2>Acceso restringido</h2>
+      <input type="password" id="gate-pass" placeholder="Contraseña" autocomplete="current-password" autofocus>
+      <button type="submit">Entrar</button>
+      <div id="gate-msg"></div>
+    </form>
+  </div>
 
 <header class="hero">
   <p class="eyebrow">Zafra · Control de recepción</p>
@@ -651,7 +664,44 @@
       Para el reporte por contrato: contrato (y opcional nombre_transportista)
 ------------------------------------------------------------------*/
 
-const HISTORICO_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQTRxf8Frx9Fg9A_xTG4afDfAfK2hoFKumaaS0CzmZNVgMu9iYB3vTpyHU3RmlOrA/pub?gid=1362879089&single=true&output=csv';
+let HISTORICO_URL = '';
+const ENC = {"s":"JSGQtIJG/WXxk24X4ktVgA==","i":"yMczDNoXUgjNdRzV","c":"AReB1iCYYm63kRbMqh556p3rzfdrLznEjzx9+RMsHTuXGqn8YYI1AVG9kGqunRMabj36a8T7DTLHSG9cflVur/V/FJgU58vJnrDWPYUNuUvXZnxxKOP8q3TkaX1lSgAGZ/LdpxLckUN27AxEY7KUUEBpZC6xvO15qYTkL82B0fS4NOPLpqwJCXN2WdX2x8Ftgf6R9xy0Ccq4kwPRqX1xCMLFo6J4ll/V5qvh"};
+
+async function decryptUrl(pass){
+  const b2a = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:b2a(ENC.s), iterations:200000, hash:'SHA-256'},
+    km, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b2a(ENC.i)}, key, b2a(ENC.c));
+  return new TextDecoder().decode(pt);
+}
+
+async function unlock(pass){
+  try{
+    HISTORICO_URL = await decryptUrl(pass);
+    sessionStorage.setItem('zp', pass);
+    document.getElementById('gate').remove();
+    loadFromUrl(false);
+    return true;
+  }catch(e){
+    sessionStorage.removeItem('zp');
+    return false;
+  }
+}
+
+document.getElementById('gate-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ok = await unlock(document.getElementById('gate-pass').value);
+  if(!ok) document.getElementById('gate-msg').textContent = 'Contraseña incorrecta';
+});
+
+// Recordar la contraseña durante la sesión de la pestaña
+(async () => {
+  const saved = sessionStorage.getItem('zp');
+  if(saved) await unlock(saved);
+})();
 const REQUIRED_COLS = ['frente','subdiv','dia_zafra','neto_ton','Tractor1','Tractor2'];
 
 let rows = [];
@@ -1518,7 +1568,6 @@ document.getElementById('contrato-select').addEventListener('change', (e) => {
   renderContratoPanel(getDayRows());
 });
 
-loadFromUrl(false);
 
 document.getElementById('print-btn').addEventListener('click', () => {
   window.print();
