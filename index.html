@@ -626,7 +626,7 @@ select,input[type=text]{max-width:100%;}
   <h1 class="title">Resumen diario<br><em>por frente y subdivisión</em></h1>
   <p class="hero-sub">Toneladas métricas y toneladas cortas recibidas, agrupado por frente y subdivisión para el día de zafra seleccionado.</p>
 
-  <<div class="hero-stat-row" id="hero-stats"></div>
+  <div class="hero-stat-row" id="hero-stats"></div>
 </header>
 
 <div class="controls">
@@ -1475,7 +1475,7 @@ function render(){
 
   if(!dayRows.length){
     main.innerHTML = '<div class="empty">Sin registros para este día de zafra.</div>';
-    updateHero(diaLabel, [], diasSeleccionados);          →   refreshHero();
+    updateHero(diaLabel, [], diasSeleccionados);
     return;
   }
 
@@ -1509,7 +1509,7 @@ function render(){
 
   frenteList.forEach(f => main.appendChild(frenteEl(f, diasSeleccionados)));
 
-  updateHero(diaLabel, frenteList, diasSeleccionados);  →   refreshHero();
+  updateHero(diaLabel, frenteList, diasSeleccionados);
 }
 
 function frenteEl(f, diasSeleccionados){
