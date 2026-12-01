@@ -1543,7 +1543,7 @@ function frenteEl(f, diasSeleccionados){
   el.innerHTML = `
     <div class="t-id">
       <div>Frente ${f.frente}<span class="sub">${Object.keys(f.subdivs).length} subdivisión(es)</span></div>
-      <button class="collapse-btn" type="button">Ocultar subdivisiones</button>
+      <button class="collapse-btn" type="button">Mostrar subdivisiones</button>
     </div>
     <div class="t-metric"><div class="label">Métricas (ton)</div><div class="value">${fmt(f.neto)}</div></div>
     <div class="t-metric"><div class="label">Cortas (ton)</div><div class="value">${fmt(f.cortas)}</div></div>
@@ -1555,7 +1555,7 @@ function frenteEl(f, diasSeleccionados){
   `;
 
   const subWrap = document.createElement('div');
-  subWrap.className = 'subdiv-wrap';
+  subWrap.className = 'subdiv-wrap is-collapsed';
   Object.values(f.subdivs)
     .sort((a,b)=> b.neto - a.neto)
     .forEach(s => subWrap.appendChild(subdivEl(s, f.neto)));
