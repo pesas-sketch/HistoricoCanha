@@ -572,7 +572,8 @@ select,input[type=text]{max-width:100%;}
   .hero-stat-row{display:grid;grid-template-columns:1fr 1fr;}
   .hero-stat{flex:none;padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);}
   .hero-stat:nth-child(2n){border-right:none;}
-  .hero-stat:last-child{grid-column:1 / -1;border-bottom:none;}
+  .hero-stat:last-child:nth-child(odd){grid-column:1 / -1;}
+  .hero-stat:last-child{border-bottom:none;}
   .hero-stat .value{font-size:20px;}
 
   /* Controles */
@@ -607,6 +608,7 @@ select,input[type=text]{max-width:100%;}
   .subdiv-wrap{margin-left:4px;padding-left:8px;}
   .subdiv-row{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 6px;}
 }
+.hero-stat .value.small{font-size:16px;line-height:1.3;overflow-wrap:anywhere;}
 </style>
 </head>
 <body>
@@ -624,28 +626,7 @@ select,input[type=text]{max-width:100%;}
   <h1 class="title">Resumen diario<br><em>por frente y subdivisión</em></h1>
   <p class="hero-sub">Toneladas métricas y toneladas cortas recibidas, agrupado por frente y subdivisión para el día de zafra seleccionado.</p>
 
-  <div class="hero-stat-row">
-    <div class="hero-stat">
-      <div class="label">Día de zafra</div>
-      <div class="value" id="stat-dia">—</div>
-    </div>
-    <div class="hero-stat">
-      <div class="label">Métricas totales (ton)</div>
-      <div class="value" id="stat-neto">—</div>
-    </div>
-    <div class="hero-stat">
-      <div class="label">Cortas total (ton)</div>
-      <div class="value" id="stat-cortas">—</div>
-    </div>
-    <div class="hero-stat">
-      <div class="label">Frentes activos</div>
-      <div class="value" id="stat-frentes">—</div>
-    </div>
-    <div class="hero-stat">
-      <div class="label">Avance global · meta 450,000 ton</div>
-      <div class="value" id="stat-avance-global">—</div>
-    </div>
-  </div>
+  <<div class="hero-stat-row" id="hero-stats"></div>
 </header>
 
 <div class="controls">
@@ -1327,6 +1308,7 @@ function renderContratoResumen(dayRows, content){
   const pick = (tr) => {
     selectedContrato = tr.dataset.contrato;
     renderContratoPanel(getDayRows());
+    refreshHero();
   };
   content.querySelectorAll('.contrato-row').forEach(tr => {
     tr.addEventListener('click', () => pick(tr));
@@ -1493,7 +1475,7 @@ function render(){
 
   if(!dayRows.length){
     main.innerHTML = '<div class="empty">Sin registros para este día de zafra.</div>';
-    updateHero(diaLabel, [], diasSeleccionados);
+    updateHero(diaLabel, [], diasSeleccionados);          →   refreshHero();
     return;
   }
 
@@ -1527,7 +1509,7 @@ function render(){
 
   frenteList.forEach(f => main.appendChild(frenteEl(f, diasSeleccionados)));
 
-  updateHero(diaLabel, frenteList, diasSeleccionados);
+  updateHero(diaLabel, frenteList, diasSeleccionados);  →   refreshHero();
 }
 
 function frenteEl(f, diasSeleccionados){
@@ -1594,27 +1576,90 @@ function subdivEl(s, frenteNetoTotal){
   return el;
 }
 
-function updateHero(diaLabel, groups, diasSeleccionados){
-  const neto = groups.reduce((s,g)=>s+g.neto,0);
-  const cortas = groups.reduce((s,g)=>s+g.cortas,0);
-  const avanceGlobal = META_GLOBAL_CORTAS > 0 ? (cortas / META_GLOBAL_CORTAS) * 100 : 0;
+let activeReport = 'general';
 
-  document.getElementById('stat-dia').textContent = diaLabel ?? '—';
-  document.getElementById('stat-neto').textContent = fmt(neto);
-  document.getElementById('stat-cortas').textContent = fmt(cortas);
-  document.getElementById('stat-frentes').textContent = groups.length;
-  document.getElementById('stat-avance-global').textContent = `${avanceGlobal.toFixed(1)}%`;
-  const globalLabel = document.querySelector('#stat-avance-global')?.previousElementSibling;
-  if(globalLabel) globalLabel.textContent = `Avance global · meta ${fmt(META_GLOBAL_CORTAS)} ton`;
-  const status = document.getElementById('status');
+function refreshHero(){
+  const box = document.getElementById('hero-stats');
+  if(!box) return;
+  const dayRows = getDayRows();
+
+  const d1 = document.getElementById('dia-desde').value;
+  const d2 = document.getElementById('dia-hasta').value;
+  let diaLabel = '—';
+  if(d1 !== '' && d2 !== ''){
+    const min = Math.min(Number(d1), Number(d2)), max = Math.max(Number(d1), Number(d2));
+    diaLabel = min === max ? `Día ${min}` : `Días ${min}–${max}`;
+  }
+
+  let items = [{label:'Día de zafra', value:diaLabel}];
+
+  if(activeReport === 'general'){
+    const neto = dayRows.reduce((s,r) => s + toNum(r.neto_ton), 0);
+    const cortas = dayRows.reduce((s,r) => s + cortasOf(r), 0);
+    const frentes = new Set(dayRows.map(r => r.frente).filter(f => f != null && f !== '')).size;
+    const avance = META_GLOBAL_CORTAS > 0 ? (cortas / META_GLOBAL_CORTAS) * 100 : 0;
+    items.push(
+      {label:'Métricas totales (ton)', value:fmt(neto)},
+      {label:'Cortas total (ton)', value:fmt(cortas)},
+      {label:'Frentes activos', value:String(frentes)},
+      {label:`Avance global · meta ${fmt(META_GLOBAL_CORTAS)} ton`, value:`${avance.toFixed(1)}%`}
+    );
+  }
+
+  if(activeReport === 'tractor'){
+    if(selectedTractor){
+      const recs = buildTractorSequenceData(dayRows, selectedTractor);
+      const asignado = recs.reduce((s,r) => s + r.asignado, 0);
+      items.push(
+        {label:'Tractor seleccionado', value:selectedTractor},
+        {label:'Viajes / secuencias', value:recs.length.toLocaleString('en-US')},
+        {label:'Métricas asignadas (ton)', value:fmt(asignado)}
+      );
+    }else{
+      const conTractor = dayRows.filter(r => normalizeTractor(r.Tractor1) || normalizeTractor(r.Tractor2));
+      const neto = conTractor.reduce((s,r) => s + toNum(r.neto_ton), 0);
+      items.push(
+        {label:'Tractores con viajes', value:String(uniqueTractorsForRows(conTractor).length)},
+        {label:'Viajes con tractor', value:conTractor.length.toLocaleString('en-US')},
+        {label:'Métricas (ton)', value:fmt(neto)}
+      );
+    }
+  }
+
+  if(activeReport === 'contrato'){
+    if(!detectContratoField()){
+      items.push({label:'Contrato', value:'Sin columna contrato', small:true});
+    }else{
+      const base = selectedContrato ? dayRows.filter(r => getContrato(r) === selectedContrato) : dayRows;
+      const neto = base.reduce((s,r) => s + toNum(r.neto_ton), 0);
+      const cortas = base.reduce((s,r) => s + cortasOf(r), 0);
+      if(selectedContrato){
+        const nombre = base.map(getTransportista).find(n => n) || '';
+        items.push({label:'Contrato', value:selectedContrato, small:true});
+        if(nombre) items.push({label:'Transportista', value:nombre, small:true});
+      }else{
+        items.push({label:'Contratos', value:String(new Set(dayRows.map(getContrato)).size)});
+      }
+      items.push(
+        {label:'Registros / viajes', value:base.length.toLocaleString('en-US')},
+        {label:'Métricas (ton)', value:fmt(neto)},
+        {label:'Cortas (ton)', value:fmt(cortas)}
+      );
+    }
+  }
+
+  box.innerHTML = items.map(i =>
+    `<div class="hero-stat"><div class="label">${escapeHtml(i.label)}</div><div class="value${i.small ? ' small' : ''}">${escapeHtml(i.value)}</div></div>`
+  ).join('');
 }
-
 document.querySelectorAll('.report-tab').forEach(btn => {
   btn.addEventListener('click', () => {
     if(btn.classList.contains('active')) return;
     document.querySelectorAll('.report-tab').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.report-view').forEach(v => v.classList.remove('active'));
     btn.classList.add('active');
+    activeReport = btn.dataset.report;
+    refreshHero();
     const view = document.getElementById(`report-${btn.dataset.report}`);
     if(view) view.classList.add('active');
   });
@@ -1623,6 +1668,7 @@ document.querySelectorAll('.report-tab').forEach(btn => {
 document.getElementById('tractor-select').addEventListener('change', (e) => {
   selectedTractor = e.target.value;
   renderTractorPanel(getDayRows());
+  refreshHero();
 });
 
 document.getElementById('dia-orden').addEventListener('change', (e) => {
@@ -1633,6 +1679,7 @@ document.getElementById('dia-orden').addEventListener('change', (e) => {
 document.getElementById('contrato-select').addEventListener('change', (e) => {
   selectedContrato = e.target.value;
   renderContratoPanel(getDayRows());
+  refreshHero();
 });
 
 
