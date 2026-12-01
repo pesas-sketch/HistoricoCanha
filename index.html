@@ -1475,7 +1475,7 @@ function render(){
 
   if(!dayRows.length){
     main.innerHTML = '<div class="empty">Sin registros para este día de zafra.</div>';
-    updateHero(diaLabel, [], diasSeleccionados);
+    refreshHero();
     return;
   }
 
@@ -1509,7 +1509,7 @@ function render(){
 
   frenteList.forEach(f => main.appendChild(frenteEl(f, diasSeleccionados)));
 
-  updateHero(diaLabel, frenteList, diasSeleccionados);
+  refreshHero();
 }
 
 function frenteEl(f, diasSeleccionados){
