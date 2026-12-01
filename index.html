@@ -609,6 +609,7 @@ select,input[type=text]{max-width:100%;}
   .subdiv-row{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 6px;}
 }
 .hero-stat .value.small{font-size:16px;line-height:1.3;overflow-wrap:anywhere;}
+.tractor-sel{color:var(--cane-dark);}
 </style>
 </head>
 <body>
@@ -1099,7 +1100,7 @@ function renderTractorPanel(dayRows){
             <div class="tractor-table-wrap"><table class="tractor-table">
               <thead><tr><th>Secuencia</th><th>Frente</th><th>Tractores</th><th class="num">Métricas totales (ton)</th><th class="num">Métricas asignadas (ton)</th></tr></thead><tbody>`;
       sub.records.forEach(r => {
-        html += `<tr><td>${escapeHtml(r.sequence)}</td><td>Frente ${escapeHtml(r.frente)}</td><td>${r.tractors.map(t => t === selectedTractor ? `<strong>${escapeHtml(t)}</strong>` : escapeHtml(t)).join(' / ')}</td><td class="num">${fmt3(r.neto)}</td><td class="num"><strong>${fmt3(r.asignado)}</strong></td></tr>`;
+        html += `<tr><td>${escapeHtml(r.sequence)}</td><td>Frente ${escapeHtml(r.frente)}</td><td>${r.tractors.map(t => t === selectedTractor ? `<strong class="tractor-sel">${escapeHtml(t)}</strong>` : escapeHtml(t)).join(' / ')}</td><td class="num">${fmt3(r.neto)}</td><td class="num"><strong>${fmt3(r.asignado)}</strong></td></tr>`;
       });
       html += `</tbody></table></div></div></div>`;
     });
