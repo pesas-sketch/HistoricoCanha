@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Resumen Diario · Zafra por Frente</title>
@@ -540,6 +540,73 @@
 #gate h2{font-family:'Fraunces',serif;margin:0}
 #gate input{min-width:0}
 #gate-msg{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--rust);min-height:16px}
+/* ================= RESPONSIVE ================= */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{
+  overflow-x:hidden;
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+.t-id,.s-id,.tractor-title,.tractor-help{overflow-wrap:anywhere;}
+select,input[type=text]{max-width:100%;}
+.tractor-table-wrap{max-width:100%;-webkit-overflow-scrolling:touch;}
+#gate{overflow:auto;}
+#gate form{width:100%;max-width:360px;min-width:0;}
+
+/* ---------- Tablet y pantallas medianas ---------- */
+@media screen and (max-width:1024px){
+  header.hero{padding:40px 20px 32px;}
+  .controls,.report-tabs,.tractor-panel,main,footer{padding-left:20px;padding-right:20px;}
+  .ticket{grid-template-columns:1.2fr 1fr 1fr;}
+  .ticket .front-progress{grid-column:1 / -1;}
+  .subdiv-row{grid-template-columns:1.4fr 1fr 1fr;}
+  .subdiv-row .s-share{grid-column:1 / -1;}
+}
+
+/* ---------- Celular ---------- */
+@media screen and (max-width:760px){
+  header.hero{padding:28px 16px 24px;}
+  .hero-sub{font-size:14px;margin-bottom:20px;}
+
+  /* Tarjetas de resumen: 2 columnas, la última a todo el ancho */
+  .hero-stat-row{display:grid;grid-template-columns:1fr 1fr;}
+  .hero-stat{flex:none;padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);}
+  .hero-stat:nth-child(2n){border-right:none;}
+  .hero-stat:last-child{grid-column:1 / -1;border-bottom:none;}
+  .hero-stat .value{font-size:20px;}
+
+  /* Controles */
+  .controls,.report-tabs,.tractor-panel,main,footer{padding-left:12px;padding-right:12px;}
+  .controls{gap:12px;margin-top:16px;}
+  .field{flex:1 1 140px;min-width:0;}
+  .field select{width:100%;min-width:0;}
+  .controls .spacer{display:none;}
+  #print-btn{flex:1 1 100%;}
+  #status{flex:1 1 100%;}
+  select,input[type=text]{font-size:16px;}   /* evita el zoom automático en iPhone */
+  select,input[type=text],button{min-height:44px;}  /* objetivo táctil cómodo */
+
+  /* Paneles de tractor y contrato */
+  .tractor-head{flex-direction:column;align-items:stretch;}
+  .tractor-head .field{width:100%;}
+  #tractor-select,#contrato-select{min-width:0 !important;width:100%;}
+  .tractor-card{padding:16px 12px;}
+  .tractor-title{font-size:20px;}
+  .tractor-table{font-size:12px;}
+  .tractor-table th,.tractor-table td{padding:8px;}
+  .tractor-day-content{padding-left:0;}
+
+  /* Títulos colapsables: texto arriba, totales abajo */
+  .tractor-collapse-toggle{flex-direction:column;align-items:flex-start;gap:6px;}
+  .tractor-group-right{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap;gap:6px 10px;}
+
+  /* Tarjetas de frente y subdivisiones */
+  .ticket{grid-template-columns:1fr 1fr;gap:12px 14px;padding:14px;}
+  .t-id{font-size:20px;}
+  .t-metric .value{font-size:17px;}
+  .subdiv-wrap{margin-left:4px;padding-left:8px;}
+  .subdiv-row{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 6px;}
+}
 </style>
 </head>
 <body>
